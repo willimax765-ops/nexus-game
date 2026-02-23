@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Polyglot Nexus - Final Edition</title>
+    <style>
+        :root {
+            --neon-blue: #00f3ff; --neon-pink: #ff0055; --neon-green: #39ff14;
+            --bg-dark: #0a0b10; --panel-bg: rgba(20, 22, 35, 0.95);
+        }
+        body {
+            background-color: var(--bg-dark); color: white; margin: 0;
+            font-family: 'Segoe UI', sans-serif; display: flex;
+            justify-content: center; align-items: center; height: 100vh; overflow: hidden;
+        }
+        #nexus-container {
+            width: 100%; max-width: 950px; height: 100vh; max-height: 700px; 
+            background: var(--panel-bg); border: 2px solid var(--neon-blue);
+            box-shadow: 0 0 30px rgba(0, 243, 255, 0.2); border-radius: 20px;
+            position: relative; display: flex; flex-direction: column;
+        }
+        #top-bar {
+            display: flex; justify-content: space-around; padding: 15px;
+            border-bottom: 1px solid rgba(0, 243, 255, 0.3); font-size: 0.8rem;
+        }
+        .stat-val { color: var(--neon-blue); font-weight: bold; }
+        
+        #xp-container { background: #111; height: 8px; width: 100%; }
+        #xp-bar { height: 100%; width: 0%; background: var(--neon-pink); box-shadow: 0 0 10px var(--neon-pink); transition: 0.5s; }
+
+        #menu {
+            position: absolute; inset: 0; z-index: 100; background: var(--bg-dark);
+            display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px;
+        }
+        .user-stats { margin-bottom: 15px; padding: 10px; border: 1px dashed var(--neon-blue); border-radius: 10px; font-size: 0.9rem; }
+        
+        .mode-selector { margin-bottom: 20px; display: flex; gap: 10px; }
+        .mode-btn { padding: 8px 15px; background: #16213e; border: 1px solid var(--neon-blue); color: white; cursor: pointer; border-radius: 5px; }
+        .mode-btn.active { background: var(--neon-blue); color: black; font-weight: bold; }
+
+        .level-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
+        .level-card { background: rgba(255,255,255,0.03); padding: 10px; border-radius: 10px; text-align: center; }
+        .btn-lvl { 
+            display: block; width: 100%; margin: 3px 0; padding: 5px; 
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+            color: #ccc; cursor: pointer; font-size: 0.7rem;
+        }
+        .btn-lvl:hover { background: var(--neon-blue); color: black; }
+
+        #game-content { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
+        #word-display { font-size: 2.8rem; font-weight: 800; text-align: center; margin-bottom: 10px; }
+        #input-nexus {
+            background: none; border: none; border-bottom: 2px solid var(--neon-blue);
+            font-size: 1.8rem; color: white; text-align: center; width: 70%; outline: none; margin-top: 20px;
+        }
+        
+        /* BOUTON QUITTER EN JEU */
+        #abort-btn {
+            position: absolute; top: 10px; right: 20px;
+            background: rgba(255, 0, 85, 0.1); border: 1px solid var(--neon-pink);
+            color: var(--neon-pink); padding: 5px 15px; cursor: pointer;
+            border-radius: 4px; font-size: 0.7rem; font-weight: bold;
+            text-transform: uppercase; transition: 0.3s;
+        }
+        #abort-btn:hover { background: var(--neon-pink); color: white; }
+
+        #feedback { height: 30px; margin-top: 10px; color: var(--neon-pink); font-weight: bold; }
+        .shake { animation: shake 0.3s; }
+        @keyframes shake { 0%, 100% {transform: translateX(0)} 25% {transform: translateX(-10px)} 75% {transform: translateX(10px)} }
+    </style>
+</head>
+<body>
+
+<div id="nexus-container">
+    <div id="xp-container"><div id="xp-bar"></div></div>
+    <div id="top-bar">
+        <div>PLAYER LVL: <span id="ui-player-lvl" class="stat-val">1</span></div>
+        <div>SANTÉ: <span id="ui-health" class="stat-val">100</span>%</div>
+        <div>COMBO: <span id="ui-combo" class="stat-val">0</span></div>
+        <div>XP SESSION: <span id="ui-xp" class="stat-val">0</span></div>
+    </div>
+
+    <div id="menu">
+        <h1 style="color: var(--neon-blue); letter-spacing: 5px; margin: 0 0 10px 0;">POLYGLOT NEXUS</h1>
+        <div class="user-stats">
+            PROFIL SYNC: <span style="color:var(--neon-green)">ACTIF</span> | 
+            XP TOTAL: <span id="total-xp-display" class="stat-val">0</span>
+        </div>
+        
+        <div class="mode-selector">
+            <button class="mode-btn active" onclick="setMode('mots', this)">MOTS</button>
+            <button class="mode-btn" onclick="setMode('phrases', this)">PHRASES</button>
+            <select id="lang-select" style="background:#000; color:white; border:1px solid var(--neon-blue); padding:5px; border-radius:5px;">
+                <option value="de">ALLEMAND 🇩🇪</option>
+                <option value="it">ITALIEN 🇮🇹</option>
+            </select>
+        </div>
+
+        <div class="level-grid" id="grid-container"></div>
+        <button onclick="startTest()" style="margin-top:20px; padding:12px 40px; background:var(--neon-pink); border:none; color:white; font-weight:bold; cursor:pointer; border-radius:50px; box-shadow: 0 0 15px var(--neon-pink);">DÉMARRER MODE TEST [Ω]</button>
+    </div>
+
+    <div id="game-content">
+        <button id="abort-btn" onclick="quit()">Abort Mission [ESC]</button>
+        <div id="feedback"></div>
+        <div id="word-display">READY?</div>
+        <input type="text" id="input-nexus" placeholder="INITIALISATION..." autocomplete="off">
+    </div>
+</div>
+
+<script>
+    // Database phrases et mots
+    const db = {
+        de: {
+            mots: {
+                A1: [["Le pain", "Brot"], ["L'eau", "Wasser"], ["Chat", "Katze"], ["Chien", "Hund"], ["Maison", "Haus"], ["Livre", "Buch"], ["École", "Schule"], ["Père", "Vater"], ["Mère", "Mutter"], ["Enfant", "Kind"]],
+                A2: [["Voyager", "Reisen"], ["Rapide", "Schnell"], ["Souvent", "Oft"], ["Attendre", "Warten"], ["Écrire", "Schreiben"]],
+                B1: [["Décision", "Entscheidung"], ["Expérience", "Erfahrung"], ["Pourtant", "Dennoch"], ["Société", "Gesellschaft"]]
+            },
+            phrases: {
+                A1: [["Comment vas-tu ?", "Wie geht es dir?"], ["Il fait beau", "Das Wetter ist gut"], ["Je t'aime", "Ich liebe dich"]],
+                A2: [["Où est la gare ?", "Wo ist der Bahnhof?"], ["Je voudrais un café", "Ich möchte einen Kaffee"]],
+                B1: [["Je viendrais si je pouvais", "Ich würde kommen, wenn ich könnte"], ["Il est important d'étudier", "Es ist wichtig zu studieren"]]
+            }
+        },
+        it: {
+            mots: {
+                A1: [["Le pain", "Pane"], ["L'eau", "Acqua"], ["Chat", "Gatto"], ["Chien", "Cane"], ["Maison", "Casa"], ["Livre", "Libro"], ["École", "Scuola"], ["Père", "Padre"], ["Mère", "Madre"], ["Enfant", "Bambino"]],
+                A2: [["Voyager", "Viaggiare"], ["Rapide", "Veloce"], ["Souvent", "Spesso"], ["Attendre", "Aspettare"], ["Écrire", "Scrivere"]],
+                B1: [["Décision", "Decisione"], ["Expérience", "Esperienza"], ["Pourtant", "Tuttavia"], ["Société", "Società"]]
+            },
+            phrases: {
+                A1: [["Comment vas-tu ?", "Come stai?"], ["Il fait beau", "Fa bel tempo"], ["Je t'aime", "Ti amo"]],
+                A2: [["Où est la gare ?", "Dov'è la stazione?"], ["Je voudrais un café", "Vorrei un caffè"]],
+                B1: [["Je viendrais si je pouvais", "Verrei se potessi"], ["Il est important d'étudier", "È importante studiare"]]
+            }
+        }
+    };
+
+    let pData = { xp: 0, lvl: 1 };
+    let currentMode = 'mots', active = false, health = 100, deck = [], combo = 0, isTest = false, currentXP = 0;
+    const input = document.getElementById('input-nexus');
+
+    function save() { localStorage.setItem('nexus_save_v2', JSON.stringify(pData)); updateStatsUI(); }
+    function load() { 
+        let saved = localStorage.getItem('nexus_save_v2');
+        if(saved) pData = JSON.parse(saved);
+        updateStatsUI();
+    }
+
+    function updateStatsUI() {
+        pData.lvl = Math.floor(pData.xp / 1000) + 1;
+        document.getElementById('ui-player-lvl').innerText = pData.lvl;
+        document.getElementById('total-xp-display').innerText = pData.xp;
+        document.getElementById('xp-bar').style.width = ((pData.xp % 1000) / 10) + "%";
+    }
+
+    function buildMenu() {
+        const grid = document.getElementById('grid-container');
+        grid.innerHTML = '';
+        ['A1', 'A2', 'B1'].forEach(lv => {
+            let card = document.createElement('div'); card.className = 'level-card';
+            card.innerHTML = `<strong>${lv}</strong>`;
+            [10, 20, 30].forEach(n => {
+                let b = document.createElement('button'); b.className = 'btn-lvl';
+                b.innerText = `DECK ${n}`; b.onclick = () => start(lv, n);
+                card.appendChild(b);
+            });
+            grid.appendChild(card);
+        });
+    }
+
+    function setMode(m, btn) {
+        currentMode = m;
+        document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+    }
+
+    function start(lv, qty) {
+        const lang = document.getElementById('lang-select').value;
+        let src = db[lang][currentMode][lv];
+        deck = [];
+        for(let i=0; i<qty; i++) deck.push(src[i % src.length]);
+        deck.sort(() => 0.5 - Math.random());
+        initGame(qty, `${currentMode.toUpperCase()} ${lv}`);
+    }
+
+    function startTest() {
+        isTest = true;
+        const lang = document.getElementById('lang-select').value;
+        deck = [...db[lang].mots.A1, ...db[lang].phrases.B1].sort(() => 0.5 - Math.random());
+        initGame(deck.length, "ULTIMATE TEST");
+    }
+
+    function initGame(qty, label) {
+        health = 100; combo = 0; currentXP = 0; active = true;
+        document.getElementById('menu').style.display = 'none';
+        next(); refreshUI(); input.focus();
+    }
+
+    function next() {
+        if (deck.length === 0) { pData.xp += 150; save(); alert("MISSION RÉUSSIE ! +150 XP"); quit(); return; }
+        document.getElementById('word-display').innerText = deck[0][0];
+        document.getElementById('feedback').innerText = "";
+        input.value = "";
+    }
+
+    input.addEventListener('keydown', (e) => {
+        if (e.key === "Enter" && active) {
+            if (input.value.trim().toLowerCase() === deck[0][1].toLowerCase()) {
+                deck.shift(); combo++; 
+                let gain = 10 * combo;
+                pData.xp += gain; currentXP += gain;
+                save(); next();
+            } else {
+                health -= (isTest ? 25 : 10); combo = 0;
+                document.getElementById('nexus-container').classList.add('shake');
+                document.getElementById('feedback').innerText = "ERROR: " + deck[0][1].toUpperCase();
+                setTimeout(() => document.getElementById('nexus-container').classList.remove('shake'), 300);
+            }
+            refreshUI();
+        }
+        if (e.key === "Escape") quit();
+    });
+
+    function refreshUI() {
+        document.getElementById('ui-health').innerText = Math.ceil(health);
+        document.getElementById('ui-combo').innerText = combo;
+        document.getElementById('ui-xp').innerText = currentXP;
+        if (health <= 0 && active) { alert("DÉCONNEXION DU SYSTÈME..."); quit(); }
+    }
+
+    function quit() {
+        active = false; isTest = false;
+        document.getElementById('menu').style.display = 'flex';
+        document.getElementById('word-display').innerText = "READY?";
+    }
+
+    setInterval(() => { if (active) { health -= (isTest ? 0.2 : 0.05); refreshUI(); } }, 100);
+    load(); buildMenu();
+</script>
+</body>
+</html>
